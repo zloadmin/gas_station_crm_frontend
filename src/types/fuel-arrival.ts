@@ -11,7 +11,8 @@ export interface FuelArrival {
     quantity_kg: string;
     volume_liters: string;
     density: string;
-    price_per_liter: string;
+    price_per_liter_cashless: number;
+    price_per_liter_cash: number;
     total_price: string;
     created_at: string;
     updated_at: string;

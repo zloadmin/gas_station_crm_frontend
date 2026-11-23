@@ -297,7 +297,8 @@ export default function FuelArrivalsPage() {
                                 <th className="whitespace-nowrap px-4 py-3">Масса, кг</th>
                                 <th className="whitespace-nowrap px-4 py-3">Плотность</th>
                                 <th className="whitespace-nowrap px-4 py-3">Общая сумма, ₽</th>
-                                <th className="whitespace-nowrap px-4 py-3">Цена за литр, ₽/л</th>
+                                <th className="whitespace-nowrap px-4 py-3">Цена за литр (безнал), ₽/л</th>
+                                <th className="whitespace-nowrap px-4 py-3">Цена за литр (наличные), ₽/л</th>
 
                                 <th className="whitespace-nowrap px-4 py-3 text-right">
                                     Действия
@@ -354,7 +355,10 @@ export default function FuelArrivalsPage() {
                                         </td>
 
                                         <td className="whitespace-nowrap px-4 py-3">
-                                            {formatMoney(arrival.price_per_liter)}
+                                            {formatMoney(arrival.price_per_liter_cashless)}
+                                        </td>
+                                        <td className="whitespace-nowrap px-4 py-3">
+                                            {formatMoney(arrival.price_per_liter_cash)}
                                         </td>
 
 
