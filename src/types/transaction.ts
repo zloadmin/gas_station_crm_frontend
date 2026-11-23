@@ -66,9 +66,8 @@ export interface Transaction {
     fuelArrival?: {
         id: number;
         date: string;
-        price_per_liter: number;
     } | null;
-
+    fuel_arrival_price_per_liter: number | null,
     card_number?: string | null;
     discount_card?: string | null;
     fuel_card?: string | null;

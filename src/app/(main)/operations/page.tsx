@@ -411,7 +411,7 @@ export default function TransactionsPage() {
                                         {formatDate(tx.fuelArrival?.date)}
                                     </td>
                                     <td className="whitespace-nowrap px-3 py-3 font-medium">
-                                        {formatMoney(tx.fuelArrival?.price_per_liter)}
+                                        {formatMoney(tx.fuel_arrival_price_per_liter)}
                                     </td>
                                     <td className="whitespace-nowrap px-3 py-3">
                                         {displayOrDash(tx.tid)}
