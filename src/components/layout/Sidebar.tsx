@@ -10,6 +10,7 @@ import {
     ClipboardList,
     Package,
     LogOut,
+    ReceiptText,
 } from "lucide-react";
 
 import { getUser, logout, User } from "@/services/auth";
@@ -29,6 +30,11 @@ const menuItems = [
         title: "Приходы топлива",
         href: "/fuel-arrivals",
         icon: Package,
+    },
+    {
+        title: "Фискализации",
+        href: "/fiscalizations",
+        icon: ReceiptText,
     },
 ];
 
