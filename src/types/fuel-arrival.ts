@@ -1,3 +1,5 @@
+import {PaymentType} from "@/types/payment_type";
+
 export interface FuelService {
     id: number;
     name: string;
@@ -11,8 +13,9 @@ export interface FuelArrival {
     quantity_kg: string;
     volume_liters: string;
     density: string;
-    price_per_liter_cashless: number;
-    price_per_liter_cash: number;
+    price_per_liter: number;
+    payment_type: PaymentType,
+    transportation_costs: number,
     total_price: string;
     created_at: string;
     updated_at: string;

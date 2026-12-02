@@ -7,6 +7,7 @@ import { X, Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { getServices, Service } from "@/services/services";
 import { FuelArrival } from "@/types/fuel-arrival";
+import { PaymentType } from "@/types/payment_type";
 
 interface Props {
     onClose: () => void;
@@ -20,8 +21,8 @@ interface FormData {
     quantity_kg: string;
     volume_liters: string;
     total_price: string;
-    price_per_liter_cashless: string;
-    price_per_liter_cash: string;
+    payment_type: PaymentType;
+    transportation_costs: string;
 }
 
 interface FieldProps {
@@ -43,7 +44,18 @@ function formatDateTime(value?: string | null): string {
         return now.toISOString().slice(0, 16);
     }
 
-    return value.replace(" ", "T").slice(0, 16);
+    // Преобразуем дату из API в локальное время браузера
+    const date = new Date(value.replace(" ", "T"));
+
+    if (isNaN(date.getTime())) {
+        return "";
+    }
+
+    const timezoneOffset = date.getTimezoneOffset() * 60000;
+
+    return new Date(date.getTime() - timezoneOffset)
+        .toISOString()
+        .slice(0, 16);
 }
 
 function getInitialForm(arrival?: FuelArrival): FormData {
@@ -62,14 +74,11 @@ function getInitialForm(arrival?: FuelArrival): FormData {
             arrival?.total_price != null
                 ? String(arrival.total_price)
                 : "",
-        price_per_liter_cashless:
-            arrival?.price_per_liter_cashless != null
-                ? String(arrival.price_per_liter_cashless)
-                : "",
-        price_per_liter_cash:
-            arrival?.price_per_liter_cash != null
-                ? String(arrival.price_per_liter_cash)
-                : "",
+        payment_type: arrival?.payment_type ?? "cashless",
+        transportation_costs:
+            arrival?.transportation_costs != null
+                ? String(arrival.transportation_costs)
+                : "0",
     };
 }
 
@@ -156,41 +165,14 @@ export default function CreateFuelArrivalModal({
             .finally(() => setServicesLoading(false));
     }, []);
 
-    // Обновление полей формы и автоматический расчёт цены за литр.
-    function updateField(field: keyof FormData, value: string) {
-        setForm((prev) => {
-            const next = {
-                ...prev,
-                [field]: value,
-            };
-
-            // При изменении объёма или общей суммы
-            // пересчитываем обе цены за литр.
-            if (
-                field === "volume_liters" ||
-                field === "total_price"
-            ) {
-                const volume = Number(next.volume_liters);
-                const totalPrice = Number(next.total_price);
-
-                if (
-                    volume > 0 &&
-                    totalPrice >= 0 &&
-                    next.volume_liters !== "" &&
-                    next.total_price !== ""
-                ) {
-                    const price = (totalPrice / volume).toFixed(2);
-
-                    next.price_per_liter_cashless = price;
-                    next.price_per_liter_cash = price;
-                } else {
-                    next.price_per_liter_cashless = "";
-                    next.price_per_liter_cash = "";
-                }
-            }
-
-            return next;
-        });
+    function updateField<K extends keyof FormData>(
+        field: K,
+        value: FormData[K]
+    ) {
+        setForm((prev) => ({
+            ...prev,
+            [field]: value,
+        }));
 
         setErrors((prev) => ({
             ...prev,
@@ -224,14 +206,10 @@ export default function CreateFuelArrivalModal({
             volume_liters: form.volume_liters,
             density: calculatedDensity,
             total_price: Number(form.total_price),
-            price_per_liter_cashless:
-                form.price_per_liter_cashless === ""
-                    ? null
-                    : Number(form.price_per_liter_cashless),
-            price_per_liter_cash:
-                form.price_per_liter_cash === ""
-                    ? null
-                    : Number(form.price_per_liter_cash),
+            payment_type: form.payment_type,
+            transportation_costs: Number(
+                form.transportation_costs || 0
+            ),
         };
 
         try {
@@ -314,26 +292,23 @@ export default function CreateFuelArrivalModal({
                 </div>
 
                 <form onSubmit={handleSubmit}>
-                    <div className="max-h-[70vh] space-y-5 overflow-y-auto p-6">
-
-                        {/* Errors */}
-                        {error && (
-                            <div
-                                role="alert"
-                                className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
-                            >
-                                <p className="font-medium">
-                                    Не удалось сохранить приход
-                                </p>
-
-                                <p className="mt-1">
-                                    {error}
-                                </p>
-                            </div>
-                        )}
-
-                        {/* Date and service */}
+                    <div className="max-h-[70vh] overflow-y-auto p-6">
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+                            {/* Errors */}
+                            {error && (
+                                <div className="col-span-full rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                                    <p className="font-medium">
+                                        Не удалось сохранить приход
+                                    </p>
+
+                                    <p className="mt-1">
+                                        {error}
+                                    </p>
+                                </div>
+                            )}
+
+                            {/* Date */}
                             <Field
                                 name="date"
                                 label="Дата и время прихода"
@@ -346,6 +321,7 @@ export default function CreateFuelArrivalModal({
                                 required
                             />
 
+                            {/* Service */}
                             <div>
                                 <label
                                     htmlFor="service_id"
@@ -361,9 +337,7 @@ export default function CreateFuelArrivalModal({
                                     required
                                     value={form.service_id}
                                     disabled={servicesLoading}
-                                    aria-invalid={
-                                        !!errors.service_id?.length
-                                    }
+                                    aria-invalid={!!errors.service_id?.length}
                                     onChange={(e) =>
                                         updateField(
                                             "service_id",
@@ -403,109 +377,119 @@ export default function CreateFuelArrivalModal({
                                     )
                                 )}
                             </div>
-                        </div>
 
-                        {/* Fuel parameters */}
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                            <Field
-                                name="volume_liters"
-                                label="Объём, л"
-                                value={form.volume_liters}
-                                onChange={(value) =>
-                                    updateField("volume_liters", value)
-                                }
-                                errors={errors.volume_liters}
-                                required
-                            />
+                            {/* Fuel parameters: 3 columns */}
+                            <div className="col-span-full grid grid-cols-1 gap-4 sm:grid-cols-3">
 
-                            <Field
-                                name="quantity_kg"
-                                label="Масса, кг"
-                                value={form.quantity_kg}
-                                onChange={(value) =>
-                                    updateField("quantity_kg", value)
-                                }
-                                errors={errors.quantity_kg}
-                                required
-                            />
-
-                            <div>
-                                <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                                    Плотность, кг/л
-                                </label>
-
-                                <input
-                                    type="text"
-                                    value={calculatedDensity}
-                                    readOnly
-                                    placeholder="Автоматически"
-                                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-600 outline-none"
-                                />
-                            </div>
-                        </div>
-
-                        {/* Total price */}
-                        <div>
-                            <h3 className="mb-3 text-sm font-semibold text-slate-800">
-                                Стоимость
-                            </h3>
-
-                            <Field
-                                name="total_price"
-                                label="Общая сумма, ₽"
-                                value={form.total_price}
-                                onChange={(value) =>
-                                    updateField("total_price", value)
-                                }
-                                errors={errors.total_price}
-                                required
-                                step="0.01"
-                            />
-                        </div>
-
-                        {/* Price per liter */}
-                        <div>
-                            <h3 className="mb-3 text-sm font-semibold text-slate-800">
-                                Цена литра
-                            </h3>
-
-                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <Field
-                                    name="price_per_liter_cashless"
-                                    label="Цена за литр (безнал), ₽/л"
-                                    value={form.price_per_liter_cashless}
+                                    name="volume_liters"
+                                    label="Объём, л"
+                                    value={form.volume_liters}
                                     onChange={(value) =>
-                                        updateField(
-                                            "price_per_liter_cashless",
-                                            value
-                                        )
+                                        updateField("volume_liters", value)
                                     }
-                                    errors={errors.price_per_liter_cashless}
-                                    step="0.01"
+                                    errors={errors.volume_liters}
                                     required
                                 />
 
                                 <Field
-                                    name="price_per_liter_cash"
-                                    label="Цена за литр (наличные), ₽/л"
-                                    value={form.price_per_liter_cash}
+                                    name="quantity_kg"
+                                    label="Масса, кг"
+                                    value={form.quantity_kg}
+                                    onChange={(value) =>
+                                        updateField("quantity_kg", value)
+                                    }
+                                    errors={errors.quantity_kg}
+                                    required
+                                />
+
+                                <div>
+                                    <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                                        Плотность, кг/л
+                                    </label>
+
+                                    <input
+                                        type="text"
+                                        value={calculatedDensity}
+                                        readOnly
+                                        placeholder="Автоматически"
+                                        className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-600 outline-none"
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Last 3 fields: 3 columns */}
+                            <div className="col-span-full grid grid-cols-1 gap-4 sm:grid-cols-3">
+
+                                <Field
+                                    name="total_price"
+                                    label="Общая сумма, ₽"
+                                    value={form.total_price}
+                                    onChange={(value) =>
+                                        updateField("total_price", value)
+                                    }
+                                    errors={errors.total_price}
+                                    required
+                                    step="0.01"
+                                />
+
+                                <div>
+                                    <label
+                                        htmlFor="payment_type"
+                                        className="mb-1.5 block text-sm font-medium text-slate-700"
+                                    >
+                                        Тип оплаты
+                                    </label>
+
+                                    <select
+                                        id="payment_type"
+                                        name="payment_type"
+                                        value={form.payment_type}
+                                        onChange={(e) =>
+                                            updateField(
+                                                "payment_type",
+                                                e.target.value as PaymentType
+                                            )
+                                        }
+                                        aria-invalid={!!errors.payment_type?.length}
+                                        className={`w-full rounded-lg border px-3 py-2.5 text-sm outline-none ${
+                                            errors.payment_type?.length
+                                                ? "border-red-500 bg-red-50"
+                                                : "border-slate-200 focus:border-blue-500"
+                                        }`}
+                                    >
+                                        <option value="cash">
+                                            Наличные
+                                        </option>
+                                        <option value="cashless">
+                                            Безнал
+                                        </option>
+                                    </select>
+
+                                    {errors.payment_type?.map((message, index) => (
+                                        <p
+                                            key={index}
+                                            className="mt-1 text-xs text-red-600"
+                                        >
+                                            {message}
+                                        </p>
+                                    ))}
+                                </div>
+
+                                <Field
+                                    name="transportation_costs"
+                                    label="Транспортные расходы, ₽"
+                                    value={form.transportation_costs}
                                     onChange={(value) =>
                                         updateField(
-                                            "price_per_liter_cash",
+                                            "transportation_costs",
                                             value
                                         )
                                     }
-                                    errors={errors.price_per_liter_cash}
+                                    errors={errors.transportation_costs}
                                     step="0.01"
-                                    required
                                 />
                             </div>
-
-                            <p className="mt-2 text-xs text-slate-500">
-                                Цены рассчитываются автоматически по объёму
-                                и общей сумме. При необходимости каждую
-                                цену можно изменить вручную.
-                            </p>
                         </div>
                     </div>
 
