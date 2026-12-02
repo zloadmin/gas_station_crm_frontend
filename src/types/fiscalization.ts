@@ -1,4 +1,4 @@
-import {PaymentType} from "@/types/money_type";
+import {PaymentType} from "@/types/payment_type";
 
 
 export interface Fiscalization {
