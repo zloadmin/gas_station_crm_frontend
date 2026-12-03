@@ -1,3 +1,5 @@
+import {PaymentType} from "@/types/payment_type";
+
 export interface TransactionFilters {
     date_from: string;
     date_to: string;
@@ -8,6 +10,7 @@ export interface TransactionFilters {
     id?: number;
     per_page: number;
     page: number;
+    payment_type?: string
 }
 
 export interface Transaction {
@@ -76,6 +79,7 @@ export interface Transaction {
     order_id?: string | null;
 
     yandex_operation_id?: string | number | null;
+    payment_type: PaymentType
 }
 
 export interface TransactionResponse {

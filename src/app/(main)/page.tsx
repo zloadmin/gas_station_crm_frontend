@@ -401,12 +401,14 @@ export default function ProfitPage() {
   const [filters, setFilters] = useState<ProfitFilters>({
     date_from: "",
     date_to: "",
+    payment_type: "",
   });
 
   const [appliedFilters, setAppliedFilters] =
       useState<ProfitFilters>({
         date_from: "",
         date_to: "",
+        payment_type: "",
       });
 
   const [result, setResult] =
@@ -514,9 +516,14 @@ export default function ProfitPage() {
   function resetFilters() {
     const dates = getPeriodDates("last_7");
 
+    const nextFilters = {
+      ...dates,
+      payment_type: "",
+    };
+
     setPeriod("last_7");
-    setFilters(dates);
-    setAppliedFilters(dates);
+    setFilters(nextFilters);
+    setAppliedFilters(nextFilters);
     setError("");
   }
 
@@ -629,31 +636,42 @@ export default function ProfitPage() {
                 ))}
               </select>
             </div>
-
             <div>
               <label className="mb-1.5 block text-xs font-medium text-slate-600">
-                &nbsp;
+                Способ оплаты
               </label>
 
-              <div className="flex items-end gap-2 translate-y-0.5">
-                <button
-                    onClick={applyFilters}
-                    disabled={loading || !initialized}
-                    className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
-                >
-                  <Search size={15} />
-                  Применить
-                </button>
+              <select
+                  value={filters.payment_type ?? ""}
+                  onChange={(e) =>
+                      handleFilterChange("payment_type", e.target.value)
+                  }
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500"
+              >
+                <option value="">Все</option>
+                <option value="cash">Наличные</option>
+                <option value="cashless">Безнал</option>
+              </select>
+            </div>
 
-                <button
-                    onClick={resetFilters}
-                    disabled={!initialized}
-                    title="Сбросить фильтры"
-                    className="rounded-lg border border-slate-200 p-2 hover:bg-slate-50 disabled:opacity-50"
-                >
-                  <X size={18} />
-                </button>
-              </div>
+            <div className="flex items-end justify-end gap-2 xl:col-span-5">
+              <button
+                  onClick={applyFilters}
+                  disabled={loading || !initialized}
+                  className="flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+              >
+                <Search size={15} />
+                Применить
+              </button>
+
+              <button
+                  onClick={resetFilters}
+                  disabled={!initialized}
+                  title="Сбросить фильтры"
+                  className="rounded-lg border border-slate-200 p-2 hover:bg-slate-50 disabled:opacity-50"
+              >
+                <X size={18} />
+              </button>
             </div>
           </div>
 

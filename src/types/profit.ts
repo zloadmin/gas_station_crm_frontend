@@ -3,6 +3,7 @@ export interface ProfitFilters {
     date_from: string;
     date_to: string;
     service_id?: number;
+    payment_type?: string;
 }
 
 export interface ProfitChanges {

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { RefreshCw, Search, X, Plus, Pencil, Trash2 } from "lucide-react";
 import { api } from "@/lib/api";
+import {formatPaymentType} from "@/types/payment_type";
 
 import { getFuelArrivals } from "@/services/fuel-arrivals";
 import {
@@ -19,6 +20,7 @@ const initialFilters: FuelArrivalFilters = {
     service_id: undefined,
     per_page: 15,
     page: 1,
+    payment_type: "",
 };
 
 import CreateFuelArrivalModal from "@/components/fuel-arrivals/CreateFuelArrivalModal";
@@ -245,11 +247,30 @@ export default function FuelArrivalsPage() {
                                 <option value={100}>100</option>
                             </select>
                         </div>
+
                         <div>
+                            <label className="mb-1.5 block text-xs font-medium text-slate-600">
+                                Тип оплаты
+                            </label>
+
+                            <select
+                                value={filters.payment_type ?? ""}
+                                onChange={(e) =>
+                                    handleFilterChange("payment_type", e.target.value)
+                                }
+                                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                            >
+                                <option value="">Все</option>
+                                <option value="cash">Наличные</option>
+                                <option value="cashless">Безнал</option>
+                            </select>
+                        </div>
+
+                        <div className="flex justify-end gap-2 xl:col-span-5">
                             <label className="mb-1.5 block text-xs font-medium text-slate-600">
                                 &nbsp;
                             </label>
-                            <div className="flex items-end gap-2 translate-y-0.5">
+                            <div className="flex items-end gap-2 xl:col-span-4 xl:justify-self-end">
                                 <button
                                     onClick={applyFilters}
                                     className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
@@ -299,6 +320,7 @@ export default function FuelArrivalsPage() {
                                 <th className="whitespace-nowrap px-4 py-3">Общая сумма, ₽</th>
                                 <th className="whitespace-nowrap px-4 py-3">Транспортные расходы, ₽</th>
                                 <th className="whitespace-nowrap px-4 py-3">Цена за литр, ₽/л</th>
+                                <th className="whitespace-nowrap px-4 py-3">Тип оплаты</th>
 
                                 <th className="whitespace-nowrap px-4 py-3 text-right">
                                     Действия
@@ -359,6 +381,9 @@ export default function FuelArrivalsPage() {
                                         </td>
                                         <td className="whitespace-nowrap px-4 py-3">
                                             {formatMoney(arrival.price_per_liter)}
+                                        </td>
+                                        <td className="whitespace-nowrap px-4 py-3">
+                                            {formatPaymentType(arrival.payment_type)}
                                         </td>
 
 

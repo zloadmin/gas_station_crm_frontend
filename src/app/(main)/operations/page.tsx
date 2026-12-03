@@ -14,6 +14,7 @@ import {
     getTransactionTypes,
     TransactionType,
 } from "@/services/transaction-payments";
+import {formatPaymentType} from "@/types/payment_type";
 
 const initialFilters: TransactionFilters = {
     date_from: "",
@@ -25,6 +26,7 @@ const initialFilters: TransactionFilters = {
     id: undefined,
     per_page: 15,
     page: 1,
+    payment_type: "",
 };
 
 function formatDate(value?: string | null) {
@@ -288,6 +290,24 @@ export default function TransactionsPage() {
                         />
                     </div>
 
+                    {/* Способ оплаты */}
+                    <div>
+                        <label className="mb-1.5 block text-xs font-medium text-slate-600">
+                            Тип операции (прихода)
+                        </label>
+                        <select
+                            value={filters.payment_type ?? ""}
+                            onChange={(e) =>
+                                handleFilterChange("payment_type", e.target.value)
+                            }
+                            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                        >
+                            <option value="">Все</option>
+                            <option value="cash">Наличные</option>
+                            <option value="cashless">Безнал</option>
+                        </select>
+                    </div>
+
                     {/* Записей на странице */}
                     <div>
                         <label className="mb-1.5 block text-xs font-medium text-slate-600">
@@ -306,27 +326,23 @@ export default function TransactionsPage() {
                             <option value={100}>100</option>
                         </select>
                     </div>
-                    <div>
-                        <label className="mb-1.5 block text-xs font-medium text-slate-600">
-                            &nbsp;
-                        </label>
-                        <div className="flex items-end gap-2">
-                            <button
-                                onClick={applyFilters}
-                                className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
-                            >
-                                <Search size={15} />
-                                Применить
-                            </button>
 
-                            <button
-                                onClick={resetFilters}
-                                title="Сбросить фильтры"
-                                className="rounded-lg border border-slate-200 p-2 hover:bg-slate-50"
-                            >
-                                <X size={18} />
-                            </button>
-                        </div>
+                    <div className="flex items-end gap-2 xl:col-span-4 xl:justify-self-end">
+                        <button
+                            onClick={applyFilters}
+                            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 xl:flex-none"
+                        >
+                            <Search size={15} />
+                            Применить
+                        </button>
+
+                        <button
+                            onClick={resetFilters}
+                            title="Сбросить фильтры"
+                            className="rounded-lg border border-slate-200 p-2 hover:bg-slate-50"
+                        >
+                            <X size={18} />
+                        </button>
                     </div>
 
 
@@ -356,6 +372,7 @@ export default function TransactionsPage() {
                             <th className="whitespace-nowrap px-3 py-3">ID прихода</th>
                             <th className="whitespace-nowrap px-3 py-3">Дата прихода</th>
                             <th className="whitespace-nowrap px-3 py-3">Цена за литр закупка</th>
+                            <th className="whitespace-nowrap px-3 py-3">Тип операции (прихода)</th>
                             <th className="whitespace-nowrap px-3 py-3">ID на терминале</th>
                             <th className="whitespace-nowrap px-3 py-3">Терминал</th>
                             <th className="whitespace-nowrap px-3 py-3">Дата/Время</th>
@@ -410,8 +427,12 @@ export default function TransactionsPage() {
                                     <td className="whitespace-nowrap px-3 py-3 font-medium">
                                         {formatDate(tx.fuelArrival?.date)}
                                     </td>
+
                                     <td className="whitespace-nowrap px-3 py-3 font-medium">
                                         {formatMoney(tx.fuel_arrival_price_per_liter)}
+                                    </td>
+                                    <td className="whitespace-nowrap px-3 py-3 font-medium">
+                                        {formatPaymentType(tx.payment_type)}
                                     </td>
                                     <td className="whitespace-nowrap px-3 py-3">
                                         {displayOrDash(tx.tid)}

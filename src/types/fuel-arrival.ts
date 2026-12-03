@@ -55,4 +55,5 @@ export interface FuelArrivalFilters {
     service_id?: number;
     per_page: number;
     page: number;
+    payment_type?: string;
 }
