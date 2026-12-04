@@ -36,6 +36,11 @@ const menuItems = [
         href: "/fiscalizations",
         icon: ReceiptText,
     },
+    {
+        title: "Остатки и сверка",
+        href: "/balances",
+        icon: Fuel,
+    },
 ];
 
 export default function Sidebar() {
