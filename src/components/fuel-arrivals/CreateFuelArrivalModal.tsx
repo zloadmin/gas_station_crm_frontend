@@ -23,6 +23,7 @@ interface FormData {
     total_price: string;
     payment_type: PaymentType;
     transportation_costs: string;
+    transportation_costs_per_ton: string;
 }
 
 interface FieldProps {
@@ -59,6 +60,11 @@ function formatDateTime(value?: string | null): string {
 }
 
 function getInitialForm(arrival?: FuelArrival): FormData {
+    const quantity = Number(arrival?.quantity_kg ?? 0);
+    const transportationCosts = Number(
+        arrival?.transportation_costs ?? 0
+    );
+
     return {
         date: formatDateTime(arrival?.date),
         service_id: arrival ? String(arrival.service_id) : "",
@@ -75,10 +81,13 @@ function getInitialForm(arrival?: FuelArrival): FormData {
                 ? String(arrival.total_price)
                 : "",
         payment_type: arrival?.payment_type ?? "cashless",
-        transportation_costs:
-            arrival?.transportation_costs != null
-                ? String(arrival.transportation_costs)
-                : "0",
+        transportation_costs: String(transportationCosts),
+        transportation_costs_per_ton:
+            quantity > 0
+                ? (
+                    transportationCosts / (quantity / 1000)
+                ).toFixed(2)
+                : "",
     };
 }
 
@@ -169,10 +178,57 @@ export default function CreateFuelArrivalModal({
         field: K,
         value: FormData[K]
     ) {
-        setForm((prev) => ({
-            ...prev,
-            [field]: value,
-        }));
+        setForm((prev) => {
+            const next = {
+                ...prev,
+                [field]: value,
+            };
+
+            const quantity = Number(next.quantity_kg);
+            const transportationCosts = Number(
+                next.transportation_costs
+            );
+            const pricePerTon = Number(
+                next.transportation_costs_per_ton
+            );
+
+            // Изменили цену за тонну или массу.
+            // Пересчитываем общие транспортные расходы.
+            if (
+                field === "transportation_costs_per_ton" ||
+                field === "quantity_kg"
+            ) {
+                if (
+                    next.transportation_costs_per_ton !== "" &&
+                    next.quantity_kg !== "" &&
+                    Number.isFinite(quantity) &&
+                    Number.isFinite(pricePerTon) &&
+                    quantity > 0
+                ) {
+                    next.transportation_costs = (
+                        pricePerTon * quantity / 1000
+                    ).toFixed(2);
+                }
+            }
+
+            // Изменили общие транспортные расходы.
+            // Пересчитываем стоимость за тонну.
+            if (field === "transportation_costs") {
+                if (
+                    next.transportation_costs !== "" &&
+                    next.quantity_kg !== "" &&
+                    Number.isFinite(quantity) &&
+                    Number.isFinite(transportationCosts) &&
+                    quantity > 0
+                ) {
+                    next.transportation_costs_per_ton = (
+                        transportationCosts / (quantity / 1000)
+                    ).toFixed(2);
+                }
+            }
+
+            return next;
+        });
 
         setErrors((prev) => ({
             ...prev,
@@ -207,6 +263,8 @@ export default function CreateFuelArrivalModal({
             density: calculatedDensity,
             total_price: Number(form.total_price),
             payment_type: form.payment_type,
+
+            // Отправляем только общие транспортные расходы.
             transportation_costs: Number(
                 form.transportation_costs || 0
             ),
@@ -418,8 +476,8 @@ export default function CreateFuelArrivalModal({
                                 </div>
                             </div>
 
-                            {/* Last 3 fields: 3 columns */}
-                            <div className="col-span-full grid grid-cols-1 gap-4 sm:grid-cols-3">
+                            {/* Total price and payment type */}
+                            <div className="col-span-full grid grid-cols-1 gap-4 sm:grid-cols-2">
 
                                 <Field
                                     name="total_price"
@@ -475,6 +533,10 @@ export default function CreateFuelArrivalModal({
                                         </p>
                                     ))}
                                 </div>
+                            </div>
+
+                            {/* Transportation costs */}
+                            <div className="col-span-full grid grid-cols-1 gap-4 sm:grid-cols-2">
 
                                 <Field
                                     name="transportation_costs"
@@ -487,6 +549,19 @@ export default function CreateFuelArrivalModal({
                                         )
                                     }
                                     errors={errors.transportation_costs}
+                                    step="0.01"
+                                />
+
+                                <Field
+                                    name="transportation_costs_per_ton"
+                                    label="Транспортные расходы за тонну, ₽"
+                                    value={form.transportation_costs_per_ton}
+                                    onChange={(value) =>
+                                        updateField(
+                                            "transportation_costs_per_ton",
+                                            value
+                                        )
+                                    }
                                     step="0.01"
                                 />
                             </div>

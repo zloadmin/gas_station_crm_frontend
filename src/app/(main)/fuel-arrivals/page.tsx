@@ -1,10 +1,11 @@
+
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
 
 import { RefreshCw, Search, X, Plus, Pencil, Trash2 } from "lucide-react";
 import { api } from "@/lib/api";
-import {formatPaymentType} from "@/types/payment_type";
+import { formatPaymentType } from "@/types/payment_type";
 
 import { getFuelArrivals } from "@/services/fuel-arrivals";
 import {
@@ -24,8 +25,6 @@ const initialFilters: FuelArrivalFilters = {
 };
 
 import CreateFuelArrivalModal from "@/components/fuel-arrivals/CreateFuelArrivalModal";
-
-
 
 function formatDate(value: string) {
     if (!value) return "—";
@@ -52,6 +51,25 @@ function formatMoney(value: string | number) {
     })} ₽`;
 }
 
+// Транспортные расходы на одну тонну
+function calculateTransportationCostPerTon(
+    transportationCosts: string | number,
+    quantityKg: string | number
+): number | null {
+    const costs = Number(transportationCosts);
+    const quantity = Number(quantityKg);
+
+    if (
+        !Number.isFinite(costs) ||
+        !Number.isFinite(quantity) ||
+        costs <= 0 ||
+        quantity <= 0
+    ) {
+        return null;
+    }
+
+    return costs / quantity * 1000;
+}
 
 export default function FuelArrivalsPage() {
     const [filters, setFilters] = useState(initialFilters);
@@ -153,9 +171,7 @@ export default function FuelArrivalsPage() {
     }
 
     return (
-
         <>
-
             <div className="space-y-5">
                 {/* Заголовок */}
                 <div className="flex items-center gap-2">
@@ -297,8 +313,8 @@ export default function FuelArrivalsPage() {
                         <h2 className="font-semibold">Список приходов</h2>
 
                         <span className="text-xs text-slate-500">
-            Всего: {meta?.total ?? 0}
-          </span>
+                            Всего: {meta?.total ?? 0}
+                        </span>
                     </div>
 
                     {error && (
@@ -319,9 +335,9 @@ export default function FuelArrivalsPage() {
                                 <th className="whitespace-nowrap px-4 py-3">Плотность</th>
                                 <th className="whitespace-nowrap px-4 py-3">Общая сумма, ₽</th>
                                 <th className="whitespace-nowrap px-4 py-3">Транспортные расходы, ₽</th>
+                                <th className="whitespace-nowrap px-4 py-3">Расходы за тонну, ₽</th>
                                 <th className="whitespace-nowrap px-4 py-3">Цена за литр, ₽/л</th>
                                 <th className="whitespace-nowrap px-4 py-3">Тип оплаты</th>
-
                                 <th className="whitespace-nowrap px-4 py-3 text-right">
                                     Действия
                                 </th>
@@ -331,92 +347,104 @@ export default function FuelArrivalsPage() {
                             <tbody className="divide-y divide-slate-100">
                             {loading ? (
                                 <tr>
-                                    <td colSpan={9} className="py-12 text-center text-slate-400">
+                                    <td colSpan={12} className="py-12 text-center text-slate-400">
                                         Загрузка данных...
                                     </td>
                                 </tr>
                             ) : arrivals.length === 0 ? (
                                 <tr>
-                                    <td colSpan={8} className="py-12 text-center text-slate-400">
+                                    <td colSpan={12} className="py-12 text-center text-slate-400">
                                         Приходы топлива не найдены
                                     </td>
                                 </tr>
                             ) : (
-                                arrivals.map((arrival) => (
-                                    <tr
-                                        key={arrival.id}
-                                        className="transition-colors hover:bg-slate-50"
-                                    >
-                                        <td className="whitespace-nowrap px-4 py-3 font-medium">
-                                            {arrival.id}
-                                        </td>
+                                arrivals.map((arrival) => {
+                                    const transportationCostPerTon =
+                                        calculateTransportationCostPerTon(
+                                            arrival.transportation_costs,
+                                            arrival.quantity_kg
+                                        );
 
-                                        <td className="whitespace-nowrap px-4 py-3">
-                                            {formatDate(arrival.date)}
-                                        </td>
+                                    return (
+                                        <tr
+                                            key={arrival.id}
+                                            className="transition-colors hover:bg-slate-50"
+                                        >
+                                            <td className="whitespace-nowrap px-4 py-3 font-medium">
+                                                {arrival.id}
+                                            </td>
 
-                                        <td className="whitespace-nowrap px-4 py-3">
-                                            {arrival.service?.name ?? `Услуга #${arrival.service_id}`}
-                                        </td>
+                                            <td className="whitespace-nowrap px-4 py-3">
+                                                {formatDate(arrival.date)}
+                                            </td>
 
-                                        <td className="whitespace-nowrap px-4 py-3">
-                                            {formatNumber(arrival.volume_liters)}
-                                        </td>
+                                            <td className="whitespace-nowrap px-4 py-3">
+                                                {arrival.service?.name ?? `Услуга #${arrival.service_id}`}
+                                            </td>
 
-                                        <td className="whitespace-nowrap px-4 py-3">
-                                            {formatNumber(arrival.quantity_kg)}
-                                        </td>
+                                            <td className="whitespace-nowrap px-4 py-3">
+                                                {formatNumber(arrival.volume_liters)}
+                                            </td>
 
+                                            <td className="whitespace-nowrap px-4 py-3">
+                                                {formatNumber(arrival.quantity_kg)}
+                                            </td>
 
-                                        <td className="whitespace-nowrap px-4 py-3">
-                                            {formatNumber(arrival.density)}
-                                        </td>
+                                            <td className="whitespace-nowrap px-4 py-3">
+                                                {formatNumber(arrival.density)}
+                                            </td>
 
-                                        <td className="whitespace-nowrap px-4 py-3 font-semibold">
-                                            {formatMoney(arrival.total_price)}
-                                        </td>
+                                            <td className="whitespace-nowrap px-4 py-3 font-semibold">
+                                                {formatMoney(arrival.total_price)}
+                                            </td>
 
-                                        <td className="whitespace-nowrap px-4 py-3">
-                                            {formatMoney(arrival.transportation_costs)}
-                                        </td>
-                                        <td className="whitespace-nowrap px-4 py-3">
-                                            {formatMoney(arrival.price_per_liter)}
-                                        </td>
-                                        <td className="whitespace-nowrap px-4 py-3">
-                                            {formatPaymentType(arrival.payment_type)}
-                                        </td>
+                                            <td className="whitespace-nowrap px-4 py-3">
+                                                {formatMoney(arrival.transportation_costs)}
+                                            </td>
 
+                                            <td className="whitespace-nowrap px-4 py-3">
+                                                {transportationCostPerTon !== null
+                                                    ? formatMoney(transportationCostPerTon)
+                                                    : "—"}
+                                            </td>
 
+                                            <td className="whitespace-nowrap px-4 py-3">
+                                                {formatMoney(arrival.price_per_liter)}
+                                            </td>
 
-                                        <td className="whitespace-nowrap px-4 py-3">
-                                            <div className="flex justify-end gap-2">
-                                                <button
-                                                    type="button"
-                                                    title="Редактировать"
-                                                    onClick={() => setEditingArrival(arrival)}
-                                                    className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-blue-50 hover:text-blue-600"
-                                                >
-                                                    <Pencil size={16} />
-                                                </button>
+                                            <td className="whitespace-nowrap px-4 py-3">
+                                                {formatPaymentType(arrival.payment_type)}
+                                            </td>
 
-                                                <button
-                                                    type="button"
-                                                    title="Удалить"
-                                                    disabled={deletingId === arrival.id}
-                                                    onClick={() => deleteArrival(arrival)}
-                                                    className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
-                                                >
-                                                    {deletingId === arrival.id ? (
-                                                        <RefreshCw size={16} className="animate-spin" />
-                                                    ) : (
-                                                        <Trash2 size={16} />
-                                                    )}
-                                                </button>
-                                            </div>
-                                        </td>
+                                            <td className="whitespace-nowrap px-4 py-3">
+                                                <div className="flex justify-end gap-2">
+                                                    <button
+                                                        type="button"
+                                                        title="Редактировать"
+                                                        onClick={() => setEditingArrival(arrival)}
+                                                        className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-blue-50 hover:text-blue-600"
+                                                    >
+                                                        <Pencil size={16} />
+                                                    </button>
 
-                                    </tr>
-                                ))
+                                                    <button
+                                                        type="button"
+                                                        title="Удалить"
+                                                        disabled={deletingId === arrival.id}
+                                                        onClick={() => deleteArrival(arrival)}
+                                                        className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                                                    >
+                                                        {deletingId === arrival.id ? (
+                                                            <RefreshCw size={16} className="animate-spin" />
+                                                        ) : (
+                                                            <Trash2 size={16} />
+                                                        )}
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    );
+                                })
                             )}
                             </tbody>
                         </table>
@@ -491,9 +519,6 @@ export default function FuelArrivalsPage() {
                     onCreated={loadData}
                 />
             )}
-
         </>
-
-
     );
 }
