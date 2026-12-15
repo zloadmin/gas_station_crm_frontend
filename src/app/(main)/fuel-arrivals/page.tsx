@@ -55,7 +55,7 @@ function formatMoney(value: string | number) {
 function calculateTransportationCostPerTon(
     transportationCosts: string | number,
     quantityKg: string | number
-): number | null {
+): number {
     const costs = Number(transportationCosts);
     const quantity = Number(quantityKg);
 
@@ -65,7 +65,7 @@ function calculateTransportationCostPerTon(
         costs <= 0 ||
         quantity <= 0
     ) {
-        return null;
+        return 0;
     }
 
     return costs / quantity * 1000;
@@ -403,9 +403,7 @@ export default function FuelArrivalsPage() {
                                             </td>
 
                                             <td className="whitespace-nowrap px-4 py-3">
-                                                {transportationCostPerTon !== null
-                                                    ? formatMoney(transportationCostPerTon)
-                                                    : "—"}
+                                                {formatMoney(transportationCostPerTon)}
                                             </td>
 
                                             <td className="whitespace-nowrap px-4 py-3">
