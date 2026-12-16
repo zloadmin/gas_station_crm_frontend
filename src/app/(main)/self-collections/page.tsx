@@ -24,7 +24,7 @@ import {
     SelfCollection,
     SelfCollectionTransaction,
     CashFlowItem,
-} from "@/types/selfCollection";
+} from "@/types/self-collection";
 
 import CreateSelfCollectionModal from "@/components/self-collections/CreateSelfCollectionModal";
 
@@ -52,7 +52,7 @@ const periods: { value: Period; label: string }[] = [
 const initialFilters: SelfCollectionFilters = {
     date_from: "",
     date_to: "",
-    per_page: null,
+    per_page: 10,
 };
 
 function formatDateInput(date: Date): string {
@@ -426,6 +426,7 @@ export default function SelfCollectionsPage() {
                             className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500"
                         >
                             <option value="all">Все записи</option>
+                            <option value="10">10</option>
                             <option value="15">15</option>
                             <option value="30">30</option>
                             <option value="50">50</option>
