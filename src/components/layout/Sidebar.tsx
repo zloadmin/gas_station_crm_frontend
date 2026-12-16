@@ -11,6 +11,7 @@ import {
     Package,
     LogOut,
     ReceiptText,
+    Banknote
 } from "lucide-react";
 
 import { getUser, logout, User } from "@/services/auth";
@@ -40,6 +41,11 @@ const menuItems = [
         title: "Остатки и сверка",
         href: "/balances",
         icon: Fuel,
+    },
+    {
+        title: "Самоинкассации",
+        href: "/self-collections",
+        icon: Banknote,
     },
 ];
 
